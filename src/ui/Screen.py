@@ -29,6 +29,9 @@ class Screen:
         self.black = (0, 0, 0)
         self.bg_colour = screenConfig["colour"]["bg"]
         self.snake_colour = screenConfig["colour"]["snake"]
+        self.head_colour = tuple(int(c * 0.75) for c in self.snake_colour)
+        self.eye_colour = (10, 0, 0)
+        self.pupil_colour = self.white
         self.green_apple_colour = screenConfig["colour"]["apple_green"]
         self.red_apple_colour = screenConfig["colour"]["apple_red"]
         self.button_colour = screenConfig["colour"]["button"]
@@ -132,21 +135,49 @@ class Screen:
                               self.offset_y + y * cell_size))
 
     def draw_snake(self, board: Board):
-        board_value = board.value
-        coords = np.where(board_value == CellType.SNAKE_BODY.value)
-        coords = np.concatenate(
-            (coords,
-             np.where(board_value == CellType.SNAKE_HEAD.value)),
-            axis=1)
-        coordinates = list(zip(coords[0] - 1, coords[1] - 1))
         cell_size = self.board_width // board.size
+        body = np.where(board.value == CellType.SNAKE_BODY.value)
+        head = np.where(board.value == CellType.SNAKE_HEAD.value)
+
+        for y, x in zip(body[0] - 1, body[1] - 1):
+            pygame.draw.rect(self.screen, self.snake_colour,
+                             self.get_cell_rect(x, y, cell_size))
+
+        for y, x in zip(head[0] - 1, head[1] - 1):
+            rect = self.get_cell_rect(x, y, cell_size)
+            pygame.draw.rect(self.screen, self.head_colour, rect)
+            self.draw_snake_face(rect, board.snake.current_direction)
+
+    def get_cell_rect(self, x, y, cell_size):
         padding = 1
-        for y, x in coordinates:
-            rect = pygame.Rect((self.offset_x + x * cell_size + padding + 1),
-                               (self.offset_y + y * cell_size + padding + 1),
-                               cell_size - 3 * padding,
-                               cell_size - 3 * padding)
-            pygame.draw.rect(self.screen, self.snake_colour, rect)
+        return pygame.Rect((self.offset_x + x * cell_size + padding + 1),
+                           (self.offset_y + y * cell_size + padding + 1),
+                           cell_size - 3 * padding,
+                           cell_size - 3 * padding)
+
+    def draw_snake_face(self, rect, direction: Move):
+        """ Two eyes on the side of the head the snake is looking at """
+        dx = rect.width // 4
+        dy = rect.height // 4
+
+        if direction == Move.UP:
+            eyes = [(rect.centerx - dx, rect.centery - dy),
+                    (rect.centerx + dx, rect.centery - dy)]
+        elif direction == Move.DOWN:
+            eyes = [(rect.centerx - dx, rect.centery + dy),
+                    (rect.centerx + dx, rect.centery + dy)]
+        elif direction == Move.LEFT:
+            eyes = [(rect.centerx - dx, rect.centery - dy),
+                    (rect.centerx - dx, rect.centery + dy)]
+        else:
+            eyes = [(rect.centerx + dx, rect.centery - dy),
+                    (rect.centerx + dx, rect.centery + dy)]
+
+        eye_size = max(2, int(rect.width // 8))
+        for eye in eyes:
+            pygame.draw.circle(self.screen, self.eye_colour, eye, eye_size)
+            pygame.draw.circle(self.screen, self.pupil_colour, eye,
+                               max(1, eye_size // 2))
 
     def draw_apples(self, board: Board):
         board_value = board.value
