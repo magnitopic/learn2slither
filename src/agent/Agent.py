@@ -1,5 +1,5 @@
 from collections import deque, namedtuple
-from typing import Dict, List
+from typing import List
 import os
 import torch
 import torch.nn as nn

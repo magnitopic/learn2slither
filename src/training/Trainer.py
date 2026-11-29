@@ -25,7 +25,6 @@ class Trainer:
         self.current_episode: int = 0
         self.total_steps = 0
         self.best_length = 0
-        self.best_score = 0
         self.max_duration = 0
         self.session_max_length = 0
         self.quit = False
@@ -149,7 +148,6 @@ class Trainer:
             # Update stats
             self.total_steps += 1
             self.episode_steps += 1
-            self.best_score = max(self.best_score, board.score)
             if not self.game_over:
                 length = max(length, board.snake.length)
 
@@ -186,6 +184,5 @@ class Trainer:
             "episodes": self.current_episode,
             "total_steps": self.total_steps,
             "best_length": self.best_length,
-            "best_score": self.best_score,
             "avg_steps": avg_steps
         }
