@@ -1,7 +1,16 @@
 from core.program_arguments import loadProgramConfig
 from aux.colours import YELLOW, RED, CYAN, RESET
+from aux.enums import GameMode
 from datetime import datetime
 import sys
+
+
+def save_model(board, agent):
+    # Only a training run changes the model, so only then there is
+    # something to save
+    path = board.argsConfig["save"]
+    if path and board.game_mode == GameMode.AI_TRAIN:
+        agent.save(path)
 
 
 def main_loop(board, screen, trainer, agent):
@@ -21,11 +30,11 @@ def main_loop(board, screen, trainer, agent):
         print(final_stats)
         print("-"*20)
 
-        # TODO -> save model if training
+        save_model(board, agent)
 
     except KeyboardInterrupt:
         print(f"{YELLOW}Game interrupted by user{RESET}")
-        # TODO -> temp
+        save_model(board, agent)
         sys.exit(4)
     except Exception as e:
         print(f"{RED}An error occurred: {e}{RESET}")

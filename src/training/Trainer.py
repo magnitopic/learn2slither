@@ -33,16 +33,28 @@ class Trainer:
         self.quit = False
 
     def train(self, board, agent):
+        # The game mode can be chosen in the lobby, after the Trainer is built
+        self.human_game = board.game_mode == GameMode.HUMAN
+        training = board.game_mode == GameMode.AI_TRAIN
+
         if self.human_game:
             self.sessions = 1
             print(f"{YELLOW}Playing as human{RESET}")
         else:
-            print(f"{YELLOW}Starting training for {self.sessions} sessions ⚙️{RESET}")
+            # Only the training mode explores and updates the network
+            agent.set_learning(training)
+            if training:
+                agent.plan_epsilon_decay(self.sessions)
+            print(f"{YELLOW}Starting training for "
+                  f"{self.sessions} sessions ⚙️{RESET}")
 
         for episode in range(self.sessions):
             self.current_episode += 1
 
             length = self.run_episode(board, agent)
+
+            if training:
+                agent.update_epsilon()
 
             self.max_duration = max(self.max_duration, self.episode_steps)
             if length > self.session_max_length:
@@ -105,7 +117,7 @@ class Trainer:
             if self.human_game:
                 action = self.screen.move
             else:
-                action = agent.select_action(board)
+                action = agent.select_action(state)
 
             # Update board state
             next_state, reward, self.game_over, info = board.handleTurn(action)
@@ -114,7 +126,7 @@ class Trainer:
                 print("-"*20)
 
             # Update agent with the new state and reward
-            if board.game_mode in [GameMode.AI_TRAIN, GameMode.AI_TEST]:
+            if board.game_mode == GameMode.AI_TRAIN:
                 agent.store_experience(
                     state, action, reward, next_state, self.game_over)
 

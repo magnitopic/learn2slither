@@ -131,6 +131,12 @@ def loadProgramConfig():
             program_configs,
             device='cpu'  # todo -> revise if necessary
         )
+
+        # Load a saved model. Training continues from it
+        if program_configs["args"]["load"]:
+            agent.load(program_configs["args"]["load"],
+                       resume=not program_configs["args"]["dontlearn"])
+
         trainer: Trainer = Trainer(
             board,
             program_configs["ai"]["training"],

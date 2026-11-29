@@ -18,7 +18,17 @@ class Board:
         self.green_apple_reward = config["ai"]["rewards"]["green_apple"]
         self.red_apple_reward = config["ai"]["rewards"]["red_apple"]
         self.death_reward = config["ai"]["rewards"]["death"]
-        self.stop_reward = config["ai"]["rewards"]["stop"]
+        self.step_reward = config["ai"]["rewards"]["step"]
+
+        # Optional shaping: reward moving towards the nearest green apple
+        rewards_config = config["ai"]["rewards"]
+        self.use_distance_rewards = rewards_config.get(
+            "use_distance_rewards", False)
+        self.closer_reward = rewards_config.get("closer_to_apple", 0)
+        self.farther_reward = rewards_config.get("farther_from_apple", 0)
+
+        self.steps_without_eating = 0
+        self.ate_green_apple = False
 
         self.size = self.boardConfig["size"]
         self.snake_initial_len = self.snakeConfig.get("initial_length", 3)
@@ -126,6 +136,7 @@ class Board:
         eating_red_apple = False
         eating_green_apple = False
         game_over = False
+        old_head_pos = self.snake.head_pos
 
         if move == Move.UP:
             new_head_pos = (self.snake.head_pos[0] - 1, self.snake.head_pos[1])
@@ -150,7 +161,10 @@ class Board:
             print("Snake hit itself.")
             game_over = True
             reward = self.death_reward
+        else:
+            reward = self.movement_reward(old_head_pos, new_head_pos)
 
+        self.ate_green_apple = eating_green_apple
         self.snake.body.insert(0, new_head_pos)
         self.snake.head_pos = new_head_pos
         if eating_red_apple:
@@ -171,6 +185,18 @@ class Board:
             reward = self.death_reward
 
         return reward, game_over
+
+    def movement_reward(self, old_pos, new_pos):
+        if self.use_distance_rewards:
+            greens = np.argwhere(self.value == CellType.GREEN_APPLE.value)
+            if len(greens) > 0:
+                old_dist = np.abs(greens - np.array(old_pos)).sum(axis=1).min()
+                new_dist = np.abs(greens - np.array(new_pos)).sum(axis=1).min()
+                if new_dist < old_dist:
+                    return self.closer_reward
+                if new_dist > old_dist:
+                    return self.farther_reward
+        return self.step_reward
 
     def updateBoardValue(self):
         # remove all snake body and head
@@ -201,8 +227,17 @@ class Board:
 
         self.updateBoardValue()
 
+        info = {"length": self.snake.length, "starved": False}
+
+        # too many turns without a green apple ends the session
+        self.steps_without_eating = 0 if self.ate_green_apple \
+            else self.steps_without_eating + 1
+        if (not game_over and self.game_mode != GameMode.HUMAN):
+            game_over = True
+            reward = self.death_reward
+            info["starved"] = True
+
         state = self.get_state()
-        info = {"length": self.snake.length}
 
         return state, reward, game_over, info
 
@@ -218,6 +253,8 @@ class Board:
 
         self.snake.length = self.snake_initial_len
         self.snake.body = []
+        self.steps_without_eating = 0
+        self.ate_green_apple = False
 
         self.place_snake()
         self.place_initial_apples()

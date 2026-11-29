@@ -36,28 +36,30 @@ ai:
 
     agent:
         # Hyperparameters for learning
-        learning_rate: 0.01
-        gamma: 0.9
+        learning_rate: 0.0001
+        gamma: 0.95
 
         # Exploration vs Exploitation parameters
         epsilon_start: 0.9
         epsilon_end: 0.01
-        epsilon_decay: 0.9999
+        epsilon_decay: "auto"
+        epsilon_decay_fraction: 0.8 # fraction of the sessions used by "auto"
 
         # Memory parameters
         batch_size: 64
-        memory_size: 10000
+        memory_size: 100000
         optimizer: "adam"
         # Extra
         target_update_frequency: 100
+        gradient_clip: 0.5
         use_double_dqn: true
 
     rewards:
         green_apple: 10
         red_apple: -5
         death: -100
-        stop: 0.1
+        step: 0.0
 
         use_distance_rewards: true
-        closer_to_apple: 1
-        farther_to_apple: -1
+        closer_to_apple: 0.1
+        farther_from_apple: -0.1

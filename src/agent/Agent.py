@@ -1,5 +1,6 @@
 from collections import deque, namedtuple
 from typing import Dict, List
+import os
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -61,7 +62,15 @@ class DQNAgent:
         self.learning_rate = agent_config['learning_rate']
         self.gamma = agent_config['gamma']
         self.epsilon_end = agent_config['epsilon_end']
-        self.epsilon_decay = agent_config['epsilon_decay']
+        self.model_config = model_config
+
+        # "auto" -> the decay is planned from the number of sessions
+        # (see plan_epsilon_decay), a number is used as it is
+        self.auto_epsilon_decay = agent_config['epsilon_decay'] == 'auto'
+        self.epsilon_decay = 1.0 if self.auto_epsilon_decay \
+            else agent_config['epsilon_decay']
+        self.epsilon_decay_fraction = agent_config.get(
+            'epsilon_decay_fraction', 0.8)
         self.batch_size = agent_config['batch_size']
         self.memory_size = agent_config['memory_size']
         self.target_update_freq = agent_config['target_update_frequency']
@@ -115,13 +124,37 @@ class DQNAgent:
 
         print("- Starting DQN Agent -")
 
-    def select_action(self, board):
+    def set_learning(self, enabled: bool):
+        """
+        Learning on: explore with epsilon and update the network.
+        Learning off: always play the best action, never update anything.
+        """
+        self.learning_enabled = enabled
+        if not enabled:
+            self.epsilon = 0.0
+
+    def plan_epsilon_decay(self, sessions: int):
+        """
+        epsilon_decay: "auto"
+        modifies the epsilon decay rate based on the number of sessions to
+        ensure that epsilon reaches epsilon_end by the end of training.
+        """
+        if not self.auto_epsilon_decay:
+            return
+        if self.epsilon <= self.epsilon_end:
+            self.epsilon_decay = 1.0
+            return
+        decay_sessions = max(1, int(sessions * self.epsilon_decay_fraction))
+        self.epsilon_decay = (
+            self.epsilon_end / self.epsilon) ** (1 / decay_sessions)
+
+    def select_action(self, state):
 
         if random.random() > self.epsilon:
             # Use the model to predict the best action
             with torch.no_grad():
                 state_tensor = torch.FloatTensor(
-                    board.get_state()).unsqueeze(0).to(self.device)
+                    state).unsqueeze(0).to(self.device)
                 q_values = self.q_network(state_tensor)
                 action = q_values.argmax(1).item()
         else:
@@ -210,3 +243,39 @@ class DQNAgent:
             self.epsilon = max(
                 self.epsilon_end, self.epsilon * self.epsilon_decay)
             self.epsilon_history.append(self.epsilon)
+
+    def save(self, path: str):
+        directory = os.path.dirname(path)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+
+        torch.save({
+            'q_network': self.q_network.state_dict(),
+            'target_network': self.target_network.state_dict(),
+            'optimizer': self.optimizer.state_dict(),
+            'epsilon': self.epsilon,
+            'model_config': self.model_config,
+        }, path)
+        print(f"{GREEN}Model saved to {path}{RESET} 📁")
+
+    def load(self, path: str, resume: bool = False):
+        """
+        Load a saved model. With resume, the optimizer and epsilon are also
+        restored so the training can continue where it was left.
+        """
+        checkpoint = torch.load(path, map_location=self.device)
+
+        saved = checkpoint['model_config']
+        for key in ('input_size', 'hidden_sizes', 'output_size'):
+            if saved[key] != self.model_config[key]:
+                raise ValueError(
+                    f"Model '{path}' was trained with {key}={saved[key]} "
+                    f"but the config has {key}={self.model_config[key]}.")
+
+        self.q_network.load_state_dict(checkpoint['q_network'])
+        self.target_network.load_state_dict(checkpoint['target_network'])
+
+        if resume:
+            self.optimizer.load_state_dict(checkpoint['optimizer'])
+            self.epsilon = checkpoint['epsilon']
+        print(f"{GREEN}Model loaded from {path}{RESET}")
