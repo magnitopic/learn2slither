@@ -1,4 +1,4 @@
-from aux.colours import YELLOW, RESET, CYAN
+from aux.colours import PURPLE, YELLOW, RESET, CYAN
 from aux.enums import GameMode
 import time
 
@@ -70,10 +70,14 @@ class Trainer:
         self.best_length = self.session_max_length
         final_stats = self.get_stats()
 
-        print(f"{YELLOW}Game over!\n"
-              f"{CYAN}max length = {YELLOW}{self.best_length}\n"
-              f"{CYAN}max duration = {YELLOW}{self.max_duration}{RESET}")
         print("-"*20)
+        if self.human_game:
+            print(f"{YELLOW}-- Game over! --\n"
+                  f"{CYAN}Final length: {PURPLE}{self.best_length}{RESET}")
+        else:
+            print(f"{YELLOW}-- Game over! --\n"
+                  f"{CYAN}Max length: {PURPLE}{self.best_length}\n"
+                  f"{CYAN}Max duration: {PURPLE}{self.max_duration}{RESET}")
 
         return final_stats
 
@@ -120,9 +124,9 @@ class Trainer:
                 action = agent.select_action(state)
 
             # Update board state
-            next_state, reward, self.game_over, info = board.handleTurn(action)
+            next_state, reward, self.game_over = board.handleTurn(action)
             if self.game_over and self.screen and not self.human_game:
-                print(f"{YELLOW}RESET{RESET}")
+                print(f"{YELLOW}-- RESET --{RESET}")
                 print("-"*20)
 
             # Update agent with the new state and reward

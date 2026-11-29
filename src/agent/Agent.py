@@ -263,7 +263,10 @@ class DQNAgent:
         Load a saved model. With resume, the optimizer and epsilon are also
         restored so the training can continue where it was left.
         """
-        checkpoint = torch.load(path, map_location=self.device)
+        try:
+            checkpoint = torch.load(path, map_location=self.device)
+        except Exception:
+            raise RuntimeError(f"Failed to load model from {path}")
 
         saved = checkpoint['model_config']
         for key in ('input_size', 'hidden_sizes', 'output_size'):

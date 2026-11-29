@@ -1,5 +1,5 @@
 from core.program_arguments import loadProgramConfig
-from aux.colours import YELLOW, RED, CYAN, RESET
+from aux.colours import YELLOW, RED, CYAN, RESET, PURPLE
 from aux.enums import GameMode
 from datetime import datetime
 import sys
@@ -25,9 +25,10 @@ def main_loop(board, screen, trainer, agent):
         end_time = datetime.now()
 
         # print stats
-        print(f"Time taken: {end_time - start_time}")
-        print("-"*20)
-        print(final_stats)
+        print(f"{CYAN}Time taken: {PURPLE}{
+             (end_time - start_time).total_seconds():.2f} seconds{RESET}")
+        for key, value in final_stats.items():
+            print(f"{CYAN}{key.capitalize()}: {PURPLE}{value}{RESET}")
         print("-"*20)
 
         save_model(board, agent)

@@ -27,7 +27,6 @@ class Board:
         self.closer_reward = rewards_config.get("closer_to_apple", 0)
         self.farther_reward = rewards_config.get("farther_from_apple", 0)
 
-        self.steps_without_eating = 0
         self.ate_green_apple = False
 
         self.size = self.boardConfig["size"]
@@ -130,7 +129,8 @@ class Board:
 
     def moveSnake(self, move: Move):
 
-        print(f"Snake is moving {move.name}")
+        if self.game_mode == GameMode.HUMAN:
+            print(f"Snake is moving {move.name}")
         reward = 0
         new_head_pos = None
         eating_red_apple = False
@@ -154,11 +154,13 @@ class Board:
             eating_green_apple = True
             reward = self.green_apple_reward
         elif self.value[new_head_pos] == CellType.WALL.value:
-            print("Snake hit the wall.")
+            if self.game_mode == GameMode.HUMAN:
+                print("Snake hit the wall.")
             game_over = True
             reward = self.death_reward
         elif self.value[new_head_pos] == CellType.SNAKE_BODY.value:
-            print("Snake hit itself.")
+            if self.game_mode == GameMode.HUMAN:
+                print("Snake hit itself.")
             game_over = True
             reward = self.death_reward
         else:
@@ -180,7 +182,8 @@ class Board:
         self.snake.current_direction = move
 
         if self.snake.length == 0:
-            print("Snake has died.")
+            if self.game_mode == GameMode.HUMAN:
+                print("Snake has died.")
             game_over = True
             reward = self.death_reward
 
@@ -227,19 +230,9 @@ class Board:
 
         self.updateBoardValue()
 
-        info = {"length": self.snake.length, "starved": False}
-
-        # too many turns without a green apple ends the session
-        self.steps_without_eating = 0 if self.ate_green_apple \
-            else self.steps_without_eating + 1
-        if (not game_over and self.game_mode != GameMode.HUMAN):
-            game_over = True
-            reward = self.death_reward
-            info["starved"] = True
-
         state = self.get_state()
 
-        return state, reward, game_over, info
+        return state, reward, game_over
 
     def reset(self):
         self.value = np.full(
@@ -253,7 +246,6 @@ class Board:
 
         self.snake.length = self.snake_initial_len
         self.snake.body = []
-        self.steps_without_eating = 0
         self.ate_green_apple = False
 
         self.place_snake()

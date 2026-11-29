@@ -25,7 +25,7 @@ game:
 ai:
     training:
         sessions: 100000 # number of sessions to train the AI
-        max_steps: 1000 # max steps per session, prevents infinite loops
+        max_steps: 500 # max steps per session, prevents infinite loops
         target_avg_len: 35 # Length of snake we want to achieve (bonus)
 
     model:
