@@ -6,9 +6,8 @@ from agent.Agent import DQNAgent
 import yaml
 import os
 import sys
+from core.Validator import Validator
 
-
-# TODO -> add a function to validate configs
 
 def handleArgs():
     '''
@@ -115,8 +114,11 @@ def getAllConfigs():
 def loadProgramConfig():
     # Get arguments
     program_configs = getAllConfigs()
+    validator = Validator()
 
     try:
+        validator.validate_configs(program_configs)
+
         board: Board = Board(
             program_configs
         )
@@ -127,12 +129,9 @@ def loadProgramConfig():
         else:
             screen: Screen = None
 
-        agent: DQNAgent = DQNAgent(
-            program_configs,
-            device='cpu'  # todo -> revise if necessary
-        )
+        agent: DQNAgent = DQNAgent(program_configs)
 
-        # Load a saved model. Training continues from it
+        # Load a saved model, training continues from it
         if program_configs["args"]["load"]:
             agent.load(program_configs["args"]["load"],
                        resume=not program_configs["args"]["dontlearn"])

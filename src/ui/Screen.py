@@ -29,7 +29,8 @@ class Screen:
         self.black = (0, 0, 0)
         self.bg_colour = screenConfig["colour"]["bg"]
         self.snake_colour = screenConfig["colour"]["snake"]
-        self.head_colour = tuple(int(c * 0.75) for c in self.snake_colour)
+        self.head_colour = tuple(
+            int(c * 0.75) for c in pygame.Color(self.snake_colour)[:3])
         self.eye_colour = (10, 0, 0)
         self.pupil_colour = self.white
         self.green_apple_colour = screenConfig["colour"]["apple_green"]
