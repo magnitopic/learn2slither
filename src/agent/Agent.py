@@ -33,32 +33,14 @@ class ReplayMemory:
     def clear(self):
         self.memory.clear()
 
-    def get_statistics(self) -> Dict:
-        if len(self.memory) == 0:
-            return {
-                'size': 0,
-                'capacity': self.capacity,
-                'utilization': 0.0
-            }
-
-        rewards = [exp.reward for exp in self.memory]
-        return {
-            'size': len(self.memory),
-            'capacity': self.capacity,
-            'utilization': len(self.memory) / self.capacity,
-            'avg_reward': np.mean(rewards),
-            'min_reward': np.min(rewards),
-            'max_reward': np.max(rewards)
-        }
-
 
 class DQNAgent:
-    def __init__(self, config, device: str = 'cpu'):
+    def __init__(self, config):
         agent_config = config['ai']['agent']
         model_config = config['ai']['model']
 
         # Hyperparameters from config
-        self.device = device
+        self.device = 'cpu'
         self.learning_rate = agent_config['learning_rate']
         self.gamma = agent_config['gamma']
         self.epsilon_end = agent_config['epsilon_end']

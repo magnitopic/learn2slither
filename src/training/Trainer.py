@@ -9,7 +9,6 @@ class Trainer:
         self.sessions = board.argsConfig["sessions"] or gameConfig.get(
             "sessions", 1000)
         self.max_steps = gameConfig['max_steps']
-        self.target_avg_len = gameConfig['target_avg_len']
         self.human_game = board.game_mode == GameMode.HUMAN
 
         # The screen is None when the display is off (-visual off)
@@ -18,7 +17,6 @@ class Trainer:
             board.argsConfig["stepbystep"]
 
         # Session values
-        self.episode_reward = 0
         self.episode_steps = 0
         self.episode_losses = []
         self.game_over = False
@@ -86,7 +84,6 @@ class Trainer:
 
     def run_episode(self, board, agent):
         state = board.reset()
-        self.episode_reward = 0
         self.episode_steps = 0
         self.episode_losses = []
         self.game_over = False
@@ -152,6 +149,7 @@ class Trainer:
             # Update stats
             self.total_steps += 1
             self.episode_steps += 1
+            self.best_score = max(self.best_score, board.score)
             if not self.game_over:
                 length = max(length, board.snake.length)
 

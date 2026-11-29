@@ -211,8 +211,6 @@ class Board:
             else:
                 self.value[y, x] = CellType.SNAKE_BODY.value
 
-        return 42, 42  # todo -> change to a more robust system
-
     def handleTurn(self, move: Move):
         if move is None:
             move = self.snake.current_direction
