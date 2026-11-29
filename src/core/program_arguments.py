@@ -8,6 +8,8 @@ import os
 import sys
 
 
+# TODO -> add a function to validate configs
+
 def handleArgs():
     '''
     Arguments:
@@ -114,28 +116,28 @@ def loadProgramConfig():
     # Get arguments
     program_configs = getAllConfigs()
 
-    """ try: """
-    board: Board = Board(
-        program_configs
-    )
+    try:
+        board: Board = Board(
+            program_configs
+        )
 
-    # No window when the display is off
-    if program_configs["args"]["visual"] == "on":
-        screen = Screen(program_configs["game"]["screen"])
-    else:
-        screen: Screen = None
+        # No window when the display is off
+        if program_configs["args"]["visual"] == "on":
+            screen = Screen(program_configs["game"]["screen"])
+        else:
+            screen: Screen = None
 
-    agent: DQNAgent = DQNAgent(
-        program_configs,
-        device='cpu'  # todo -> revise if necessary
-    )
-    trainer: Trainer = Trainer(
-        board,
-        program_configs["ai"]["training"],
-        screen
-    )
-    """ except Exception as e:
+        agent: DQNAgent = DQNAgent(
+            program_configs,
+            device='cpu'  # todo -> revise if necessary
+        )
+        trainer: Trainer = Trainer(
+            board,
+            program_configs["ai"]["training"],
+            screen
+        )
+    except Exception as e:
         print(f"{RED}Error: {e}{RESET}")
-        sys.exit(3) """
+        sys.exit(3)
 
     return board, screen, trainer, agent

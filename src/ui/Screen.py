@@ -235,8 +235,11 @@ class Screen:
         return button_rect
 
     def run_lobby(self, board: Board) -> bool:
-        """ Shows the lobby until a button is pressed. The game mode is set
-        in the board. Returns False if the user wants to quit """
+        """
+        Shows the lobby until a button is pressed. The game mode is set
+        in the board. Returns False if the user wants to quit.
+        The lobby is only shown when not training
+        """
         while board.show_lobby:
             self.draw_lobby()
             for event in pygame.event.get():
@@ -251,7 +254,6 @@ class Screen:
                     if choice == "human":
                         board.set_game_mode(GameMode.HUMAN)
                     elif choice == "ai":
-                        # The lobby is only shown when not training
                         board.set_game_mode(GameMode.AI_TEST)
                     elif choice == "exit":
                         return False

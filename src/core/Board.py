@@ -119,6 +119,8 @@ class Board:
             self.place_apple(CellType.RED_APPLE)
 
     def moveSnake(self, move: Move):
+
+        print(f"Snake is moving {move.name}")
         reward = 0
         new_head_pos = None
         eating_red_apple = False

@@ -1,4 +1,4 @@
-from aux.colours import YELLOW, RESET
+from aux.colours import YELLOW, RESET, CYAN
 from aux.enums import GameMode
 import time
 
@@ -6,9 +6,11 @@ import time
 class Trainer:
     def __init__(self, board, gameConfig, screen=None):
         # Global values
-        self.sessions = gameConfig['sessions']
+        self.sessions = board.argsConfig["sessions"] or gameConfig.get(
+            "sessions", 1000)
         self.max_steps = gameConfig['max_steps']
         self.target_avg_len = gameConfig['target_avg_len']
+        self.human_game = board.game_mode == GameMode.HUMAN
 
         # The screen is None when the display is off (-visual off)
         self.screen = screen
@@ -31,10 +33,13 @@ class Trainer:
         self.quit = False
 
     def train(self, board, agent):
-        sessions = 1 if board.game_mode == GameMode.HUMAN else self.sessions
-        print(f"Starting training for {sessions} sessions ⚙️")
+        if self.human_game:
+            self.sessions = 1
+            print(f"{YELLOW}Playing as human{RESET}")
+        else:
+            print(f"{YELLOW}Starting training for {self.sessions} sessions ⚙️{RESET}")
 
-        for episode in range(sessions):
+        for episode in range(self.sessions):
             self.current_episode += 1
 
             length = self.run_episode(board, agent)
@@ -53,8 +58,10 @@ class Trainer:
         self.best_length = self.session_max_length
         final_stats = self.get_stats()
 
-        print(f"Game over, max length = {self.best_length}, "
-              f"max duration = {self.max_duration}")
+        print(f"{YELLOW}Game over!\n"
+              f"{CYAN}max length = {YELLOW}{self.best_length}\n"
+              f"{CYAN}max duration = {YELLOW}{self.max_duration}{RESET}")
+        print("-"*20)
 
         return final_stats
 
@@ -95,14 +102,14 @@ class Trainer:
                 print("_"*20)
 
             # Choose the move: the keyboard or the AI
-            if board.game_mode == GameMode.HUMAN:
+            if self.human_game:
                 action = self.screen.move
             else:
                 action = agent.select_action(board)
 
             # Update board state
             next_state, reward, self.game_over, info = board.handleTurn(action)
-            if self.game_over:
+            if self.game_over and self.screen and not self.human_game:
                 print(f"{YELLOW}RESET{RESET}")
                 print("-"*20)
 
