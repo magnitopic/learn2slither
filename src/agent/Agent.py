@@ -122,7 +122,7 @@ class DQNAgent:
         self.reward_history = deque(maxlen=1000)
         self.epsilon_history = deque(maxlen=1000)
 
-        print("- Starting DQN Agent -")
+        print(f"{GREEN}- Starting DQN Agent -{RESET}")
 
     def set_learning(self, enabled: bool):
         """
@@ -236,7 +236,8 @@ class DQNAgent:
 
     def update_target_network(self):
         self.target_network.load_state_dict(self.q_network.state_dict())
-        print(f"{GREEN}Target network updated{RESET}")
+        if not self.learning_enabled:
+            print(f"{GREEN}Target network updated{RESET}")
 
     def update_epsilon(self):
         if self.learning_enabled:
@@ -256,7 +257,7 @@ class DQNAgent:
             'epsilon': self.epsilon,
             'model_config': self.model_config,
         }, path)
-        print(f"{GREEN}Model saved to {path}{RESET} 📁")
+        print(f'{GREEN}Model saved to "{path}{RESET}" 📁')
 
     def load(self, path: str, resume: bool = False):
         """
@@ -281,4 +282,4 @@ class DQNAgent:
         if resume:
             self.optimizer.load_state_dict(checkpoint['optimizer'])
             self.epsilon = checkpoint['epsilon']
-        print(f"{GREEN}Model loaded from {path}{RESET}")
+        print(f'{GREEN}Model loaded from "{path}{RESET}"')

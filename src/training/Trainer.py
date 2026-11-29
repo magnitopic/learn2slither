@@ -45,8 +45,11 @@ class Trainer:
             agent.set_learning(training)
             if training:
                 agent.plan_epsilon_decay(self.sessions)
-            print(f"{YELLOW}Starting training for "
-                  f"{self.sessions} sessions ⚙️{RESET}")
+                print(f"{YELLOW}Starting training for "
+                      f"{self.sessions} sessions ⚙️{RESET}")
+            else:
+                print(f"{YELLOW}Starting evaluation for "
+                      f"{self.sessions} sessions 🧪{RESET}")
 
         for episode in range(self.sessions):
             self.current_episode += 1
@@ -89,6 +92,7 @@ class Trainer:
         self.game_over = False
         length = board.snake.length
 
+        # Display the initial state
         if self.screen:
             self.screen.move = None
             self.screen.render(board, self.get_display_info(board, agent))
@@ -97,6 +101,8 @@ class Trainer:
                 if self.screen.wait_for_key_step_by_step(board) == 'quit':
                     self.quit = True
                     return length
+            else:
+                self.screen.clock_tick()
 
         while not self.game_over:
             if self.screen and not self.step_by_step:
@@ -114,7 +120,8 @@ class Trainer:
 
             if board.snake.show_vision and self.screen:
                 print(board.snakeVision())
-                print(board.snake.current_direction)
+                print("Moving in direction:",
+                      board.snake.current_direction.name.lower())
                 print("_"*20)
 
             # Choose the move: the keyboard or the AI
