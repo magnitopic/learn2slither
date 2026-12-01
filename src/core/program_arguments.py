@@ -123,18 +123,17 @@ def loadProgramConfig():
             program_configs
         )
 
-        # No window when the display is off
-        if program_configs["args"]["visual"] == "on":
-            screen = Screen(program_configs["game"]["screen"])
-        else:
-            screen: Screen = None
-
         agent: DQNAgent = DQNAgent(program_configs)
 
         # Load a saved model, training continues from it
         if program_configs["args"]["load"]:
             agent.load(program_configs["args"]["load"],
                        resume=not program_configs["args"]["dontlearn"])
+
+        if program_configs["args"]["visual"] == "on":
+            screen = Screen(program_configs["game"]["screen"])
+        else:
+            screen: Screen = None
 
         trainer: Trainer = Trainer(
             board,

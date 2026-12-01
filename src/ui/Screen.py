@@ -77,6 +77,7 @@ class Screen:
                     if self.paused:
                         print(f"{YELLOW}⏸️ Game paused{RESET}")
                     else:
+                        self.clock.tick()
                         print(f"{GREEN}▶️ Game resumed{RESET}")
                 elif event.key == pygame.K_d and self.paused:
                     self.step_requested = True

@@ -110,10 +110,10 @@ class Trainer:
                     break
 
                 while self.screen.paused and not self.screen.step_requested:
+                    time.sleep(0.1)
                     if not self.screen.handle_events(board):
                         self.quit = True
                         return length
-                    time.sleep(0.1)
                 self.screen.step_requested = False
 
             if board.snake.show_vision and self.screen:
