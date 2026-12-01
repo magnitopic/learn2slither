@@ -24,6 +24,7 @@ class Trainer:
         # Current training state
         self.current_episode: int = 0
         self.total_steps = 0
+        self.total_length = 0
         self.best_length = 0
         self.max_duration = 0
         self.session_max_length = 0
@@ -52,6 +53,7 @@ class Trainer:
             self.current_episode += 1
 
             length = self.run_episode(board, agent)
+            self.total_length += length
 
             if training:
                 agent.update_epsilon()
@@ -180,9 +182,12 @@ class Trainer:
     def get_stats(self):
         avg_steps = self.total_steps / \
             self.current_episode if self.current_episode > 0 else 0
+        avg_length = self.total_length / \
+            self.current_episode if self.current_episode > 0 else 0
         return {
             "episodes": self.current_episode,
             "total_steps": self.total_steps,
             "best_length": self.best_length,
+            "avg_length": round(avg_length, 2),
             "avg_steps": avg_steps
         }
