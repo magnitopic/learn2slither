@@ -1,5 +1,6 @@
 from aux.colours import PURPLE, YELLOW, RESET, CYAN
 from aux.enums import GameMode
+from tqdm import tqdm
 import time
 
 
@@ -49,25 +50,35 @@ class Trainer:
                 print(f"{YELLOW}Starting evaluation for "
                       f"{self.sessions} sessions 🧪{RESET}")
 
-        for episode in range(self.sessions):
-            self.current_episode += 1
+        bar = tqdm(total=self.sessions, unit="session", dynamic_ncols=True,
+                   desc="Training" if training else "Evaluating",
+                   disable=self.screen is not None or self.human_game)
 
-            length = self.run_episode(board, agent)
-            self.total_length += length
+        try:
+            for episode in range(self.sessions):
+                self.current_episode += 1
 
-            if training:
-                agent.update_epsilon()
+                length = self.run_episode(board, agent)
+                self.total_length += length
 
-            self.max_duration = max(self.max_duration, self.episode_steps)
-            if length > self.session_max_length:
-                self.session_max_length = length
+                if training:
+                    agent.update_epsilon()
+
+                self.max_duration = max(self.max_duration,
+                                        self.episode_steps)
+                if length > self.session_max_length:
+                    self.session_max_length = length
+                    if self.screen:
+                        self.screen.update_session_max_length(length)
                 if self.screen:
-                    self.screen.update_session_max_length(length)
-            if self.screen:
-                self.screen.update_previous_episode_length(length)
+                    self.screen.update_previous_episode_length(length)
 
-            if self.quit:
-                break
+                self.update_progress_bar(bar, length, agent, training)
+
+                if self.quit:
+                    break
+        finally:
+            bar.close()
 
         self.best_length = self.session_max_length
         final_stats = self.get_stats()
@@ -82,6 +93,17 @@ class Trainer:
                   f"{CYAN}Max duration: {PURPLE}{self.max_duration}{RESET}")
 
         return final_stats
+
+    def update_progress_bar(self, bar, length, agent, training):
+        info = {
+            "last": length,
+            "avg": f"{self.total_length / self.current_episode:.1f}",
+            "max": self.session_max_length,
+        }
+        if training:
+            info["eps"] = f"{agent.epsilon:.3f}"
+        bar.set_postfix(info, refresh=False)
+        bar.update(1)
 
     def run_episode(self, board, agent):
         state = board.reset()
