@@ -14,10 +14,10 @@ all:		env install
 			@printf "$(BLUE)==> $(CYAN)Project ready to launch ✅\n\n$(RESET)"
 
 env:
-			@python3 -m venv .venv
+			@uv venv --python 3.11 --clear .venv
 			@printf "$(BLUE)==> $(CYAN)Python env created ✅\n\n$(RESET)"
 
 install:
-			@. .venv/bin/activate && pip install -r requirements.txt
+			@uv pip install --python .venv -r requirements.txt
 
 .PHONY:		all env install
