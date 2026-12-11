@@ -13,6 +13,26 @@ def save_model(board, agent):
         agent.save(path)
 
 
+def show_end_screen(board, screen, stats, seconds):
+    """ The results of the run, in the window (same as the terminal) """
+    subtitle = {GameMode.HUMAN: "Human player",
+                GameMode.AI_TRAIN: "AI training",
+                GameMode.AI_TEST: "AI evaluation"}[board.game_mode]
+    goal = board.snake.goal_length
+    lines = [
+        f"Sessions: {stats['episodes']}",
+        f"Max length: {stats['best_length']}",
+        f"Max duration: {stats['max_duration']}",
+        f"Avg length: {stats['avg_length']}",
+        f"Avg steps: {stats['avg_steps']}",
+        f"Total steps: {stats['total_steps']}",
+        f"Time taken: {seconds:.2f} s",
+        f"Goal ({goal}): "
+        + ("reached" if stats["best_length"] >= goal else "missed"),
+    ]
+    screen.run_end_screen(subtitle, lines)
+
+
 def main_loop(board, screen, trainer, agent):
     try:
         # With the lobby, the game mode is chosen before playing
@@ -25,13 +45,16 @@ def main_loop(board, screen, trainer, agent):
         end_time = datetime.now()
 
         # print stats
-        print(f"{CYAN}Time taken: {PURPLE}{
-             (end_time - start_time).total_seconds():.2f} seconds{RESET}")
+        seconds = (end_time - start_time).total_seconds()
+        print(f"{CYAN}Time taken: {PURPLE}{seconds:.2f} seconds{RESET}")
         for key, value in final_stats.items():
             print(f"{CYAN}{key.capitalize()}: {PURPLE}{value}{RESET}")
         print("-"*20)
 
         save_model(board, agent)
+
+        if screen and not screen.window_closed:
+            show_end_screen(board, screen, final_stats, seconds)
 
     except KeyboardInterrupt:
         print(f"{YELLOW}Game interrupted by user{RESET}")

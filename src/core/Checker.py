@@ -25,6 +25,15 @@ class Checker:
                 return 1.0
         return 0.0
 
+    def wall_distance(self, vision, toward, away):
+        """
+        Uses only what the snake sees, and does not
+        depend on the board size.
+        """
+        cells_toward = len(vision[toward])
+        line = cells_toward + len(vision[away])
+        return (cells_toward - 1) / (line - 1)
+
     def dist_nearest_body(self, vision, direction):
         for i, cell in enumerate(vision[direction]):
             if cell == CellType.SNAKE_BODY.value:

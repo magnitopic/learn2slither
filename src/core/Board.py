@@ -27,8 +27,6 @@ class Board:
         self.closer_reward = rewards_config.get("closer_to_apple", 0)
         self.farther_reward = rewards_config.get("farther_from_apple", 0)
 
-        self.ate_green_apple = False
-
         self.size = self.boardConfig["size"]
         self.snake_initial_len = self.snakeConfig.get("initial_length", 3)
         self.num_green_apples = self.boardConfig["num_green_apples"]
@@ -36,7 +34,7 @@ class Board:
         self.value = np.full(
             (self.size + 2, self.size + 2), CellType.EMPTY.value)
         self.show_lobby = self.argsConfig["showlobby"]
-        self.step_by_step = self.boardConfig['step_by_step'] | False
+        self.step_by_step = self.boardConfig.get('step_by_step', False)
 
         # Game mode determines whether the player is human or AI.
         # And if AI, if we are training or testing (see GameMode).
@@ -66,7 +64,7 @@ class Board:
     def place_snake(self):
         margin = 1
 
-        # Check that board if big enough for snake len
+        # Check that board is big enough for snake length
         if self.size < self.snake.length + margin:
             raise ValueError(
                 "Board size is too small for the snake's initial length.")
@@ -163,7 +161,6 @@ class Board:
         else:
             reward = self.movement_reward(old_head_pos, new_head_pos)
 
-        self.ate_green_apple = eating_green_apple
         self.snake.body.insert(0, new_head_pos)
         self.snake.head_pos = new_head_pos
         if eating_red_apple:
@@ -211,17 +208,21 @@ class Board:
             else:
                 self.value[y, x] = CellType.SNAKE_BODY.value
 
-    def handleTurn(self, move: Move):
-        if move is None:
-            move = self.snake.current_direction
+    def resolve_move(self, action) -> Move:
+        """
+        The absolute direction (UP, LEFT, DOWN, RIGHT) of an action.
+        The AI sends a relative action (0 front, 1 left, 2 right), the
+        keyboard sends a Move, and None keeps the current direction.
+        """
+        if action is None:
+            return self.snake.current_direction
+        if isinstance(action, Move):
+            return action
+        return self.snake.get_relative_directions()[
+            ("front", "left", "right")[action]]
 
-        # The AI sends a relative action (0 straight, 1 left, 2 right),
-        # the keyboard sends an absolute Move
-        if not isinstance(move, Move):
-            move = self.snake.get_relative_directions()[
-                ("front", "left", "right")[move]]
-
-        reward, game_over = self.moveSnake(move)
+    def handleTurn(self, action):
+        reward, game_over = self.moveSnake(self.resolve_move(action))
 
         self.updateBoardValue()
 
@@ -241,7 +242,6 @@ class Board:
 
         self.snake.length = self.snake_initial_len
         self.snake.body = []
-        self.ate_green_apple = False
 
         self.place_snake()
         self.place_initial_apples()
@@ -303,22 +303,22 @@ class Board:
         # get relative directions for current position
         rel_dirs = self.snake.get_relative_directions()
 
-        # state[1:3] -> immediate danger
+        # state 0-2 -> immediate danger
         state[0] = self.checker.danger_immediate(vision, rel_dirs['front'])
         state[1] = self.checker.danger_immediate(vision, rel_dirs['left'])
         state[2] = self.checker.danger_immediate(vision, rel_dirs['right'])
 
-        # state [4:6] -> green apple visible
+        # state 3-5 -> green apple visible
         state[3] = self.checker.green_apple_visible(vision, rel_dirs['front'])
         state[4] = self.checker.green_apple_visible(vision, rel_dirs['left'])
         state[5] = self.checker.green_apple_visible(vision, rel_dirs['right'])
 
-        # state [7:9] -> red apple immediate
+        # state 6-8 -> red apple immediate
         state[6] = self.checker.red_apple_immediate(vision, rel_dirs['front'])
         state[7] = self.checker.red_apple_immediate(vision, rel_dirs['left'])
         state[8] = self.checker.red_apple_immediate(vision, rel_dirs['right'])
 
-        # state [10:11] -> current direction
+        # state 9-10 -> current direction
         if self.snake.current_direction in [Move.UP, Move.DOWN]:
             state[9] = 0
             state[10] = 0 if self.snake.current_direction == Move.UP else 1
@@ -326,19 +326,18 @@ class Board:
             state[9] = 1
             state[10] = 0 if self.snake.current_direction == Move.LEFT else 1
 
-        # state [12:13] -> absolute position
-        head_y, head_x = self.snake.head_pos
-        state[11] = (head_y - 1) / self.size
-        state[12] = (head_x - 1) / self.size
+        # state 11-12 -> distance to the up and left walls
+        state[11] = self.checker.wall_distance(vision, Move.UP, Move.DOWN)
+        state[12] = self.checker.wall_distance(vision, Move.LEFT, Move.RIGHT)
 
-        # state [14:16] -> distance to nearest snake body
+        # state 13-15 -> distance to nearest snake body
         state[13] = self.checker.dist_nearest_body(vision, rel_dirs['front'])
         state[14] = self.checker.dist_nearest_body(vision, rel_dirs['left'])
         state[15] = self.checker.dist_nearest_body(vision, rel_dirs['right'])
 
         return state
 
-    """ -- Aux functions -- """
+    # -- Aux functions --
 
     def __str__(self):
         """ String representation of the entire board """

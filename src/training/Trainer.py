@@ -19,7 +19,6 @@ class Trainer:
 
         # Session values
         self.episode_steps = 0
-        self.episode_losses = []
         self.game_over = False
 
         # Current training state
@@ -50,12 +49,15 @@ class Trainer:
                 print(f"{YELLOW}Starting evaluation for "
                       f"{self.sessions} sessions 🧪{RESET}")
 
+        if self.step_by_step:
+            print("🚶 Step by step: d = next turn, ESC = quit")
+
         bar = tqdm(total=self.sessions, unit="session", dynamic_ncols=True,
                    desc="Training" if training else "Evaluating",
                    disable=self.screen is not None or self.human_game)
 
         try:
-            for episode in range(self.sessions):
+            for _ in range(self.sessions):
                 self.current_episode += 1
 
                 length = self.run_episode(board, agent)
@@ -108,7 +110,6 @@ class Trainer:
     def run_episode(self, board, agent):
         state = board.reset()
         self.episode_steps = 0
-        self.episode_losses = []
         self.game_over = False
         length = board.snake.length
 
@@ -117,7 +118,6 @@ class Trainer:
             self.screen.move = None
             self.screen.render(board, self.get_display_info(board, agent))
             if self.step_by_step:
-                print("🚶 Step by step: SPACE = next turn, ESC = quit")
                 if self.screen.wait_for_key_step_by_step(board) == 'quit':
                     self.quit = True
                     return length
@@ -138,17 +138,19 @@ class Trainer:
                         return length
                 self.screen.step_requested = False
 
-            if board.snake.show_vision and self.screen:
+            show_vision = board.snake.show_vision and self.screen
+            if show_vision:
                 print(board.snakeVision())
-                print("Moving in direction:",
-                      board.snake.current_direction.name.lower())
-                print("_"*20)
 
             # Choose the move: the keyboard or the AI
             if self.human_game:
                 action = self.screen.move
             else:
                 action = agent.select_action(state)
+
+            if show_vision:
+                print(board.resolve_move(action).name)
+                print("_"*20)
 
             # Update board state
             next_state, reward, self.game_over = board.handleTurn(action)
@@ -165,9 +167,7 @@ class Trainer:
 
             # Train agent
             if board.game_mode == GameMode.AI_TRAIN:
-                loss = agent.train_step()
-                if loss is not None:
-                    self.episode_losses.append(loss)
+                agent.train_step()
 
             # Update stats
             self.total_steps += 1
@@ -197,8 +197,6 @@ class Trainer:
             'steps': self.episode_steps,
             'length': board.snake.length,
             'epsilon': getattr(agent, 'epsilon', 0),
-            'session_max_length': self.session_max_length,
-            'step_by_step': self.step_by_step
         }
 
     def get_stats(self):
@@ -210,6 +208,7 @@ class Trainer:
             "episodes": self.current_episode,
             "total_steps": self.total_steps,
             "best_length": self.best_length,
+            "max_duration": self.max_duration,
             "avg_length": round(avg_length, 2),
-            "avg_steps": avg_steps
+            "avg_steps": round(avg_steps, 2)
         }

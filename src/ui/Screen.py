@@ -46,6 +46,7 @@ class Screen:
         self.paused = False
         self.step_requested = False  # 'd' key while paused: one turn
         self.move = None  # Last direction asked with the arrows (human)
+        self.window_closed = False  # The window's close button was used
 
         # Values shown in the stats panel
         self.stats = {}
@@ -68,6 +69,7 @@ class Screen:
         """ Returns False if the user wants to quit """
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
+                self.window_closed = True
                 return False
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
@@ -90,17 +92,18 @@ class Screen:
         return True
 
     def wait_for_key_step_by_step(self, board: Board = None):
-        """ Waits for SPACE to advance one turn. Returns 'quit' or 'space'.
+        """ Waits for 'd' to advance one turn. Returns 'quit' or 'step'.
         The arrows still steer the snake while waiting (human player) """
         while True:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
+                    self.window_closed = True
                     return 'quit'
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         return 'quit'
-                    elif event.key == pygame.K_SPACE:
-                        return 'space'
+                    elif event.key == pygame.K_d:
+                        return 'step'
                     self.read_move_key(event.key, board)
             pygame.time.wait(50)
 
@@ -235,7 +238,7 @@ class Screen:
     def draw_board(self, board: Board):
         self.screen.fill(self.bg_colour)
 
-        """ Game area """
+        # Game area
         board_rect = pygame.Rect(self.offset_x, self.offset_y,
                                  self.board_width, self.board_height)
         pygame.draw.rect(self.screen, self.white, board_rect)
@@ -248,7 +251,7 @@ class Screen:
         self.draw_snake(board)
         self.draw_apples(board)
 
-        """ Stats area """
+        # Stats area
         if self.show_stats:
             self.draw_stats()
         else:
@@ -316,11 +319,44 @@ class Screen:
                 return name
         return None
 
-    """ Aux functions """
+    # End screen
+
+    def run_end_screen(self, subtitle: str, lines: list):
+        """ Shows the results of the run until the user leaves it """
+        while True:
+            self.screen.fill(self.bg_colour)
+            self.draw_centered("Game over", self.size * 0.1, self.title_font)
+            self.draw_centered(subtitle, self.size * 0.1 + 50, self.font2)
+            for i, line in enumerate(lines):
+                self.draw_centered(line, self.size * 0.3 + i * 30,
+                                   self.font2)
+            exit_button = self.draw_button(
+                "Exit", self.size // 2 - 100, self.size * 0.85, 200, 50,
+                self.font2, self.button_colour)
+            pygame.display.flip()
+
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    return
+                elif (event.type == pygame.KEYDOWN and event.key in
+                        (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE)):
+                    return
+                elif (event.type == pygame.MOUSEBUTTONDOWN
+                        and event.button == 1
+                        and exit_button.collidepoint(event.pos)):
+                    return
+            self.clock.tick(30)
+
+    # Aux functions
 
     def draw_text(self, text, x, y, font, color):
         text_surface = font.render(text, True, color)
         self.screen.blit(text_surface, (x, y))
+
+    def draw_centered(self, text, y, font):
+        surface = font.render(text, True, self.black)
+        self.screen.blit(surface, (self.size // 2 - surface.get_width() // 2,
+                                   y))
 
     def close(self):
         pygame.quit()

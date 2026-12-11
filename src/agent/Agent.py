@@ -17,7 +17,6 @@ Experience = namedtuple('Experience',
 
 class ReplayMemory:
     def __init__(self, capacity):
-        self.capacity = capacity
         self.memory = deque(maxlen=capacity)
 
     def push(self, state: np.ndarray, action: int, reward: float,
@@ -94,15 +93,8 @@ class DQNAgent:
         self.memory = ReplayMemory(self.memory_size)
 
         # Statistics
-        self.steps_done = 0
-        self.episodes_done = 0
         self.update_counter = 0
         self.learning_enabled = True
-
-        # Training history
-        self.loss_history = deque(maxlen=1000)
-        self.reward_history = deque(maxlen=1000)
-        self.epsilon_history = deque(maxlen=1000)
 
         print(f"{GREEN}- Starting DQN Agent -{RESET}")
 
@@ -205,9 +197,6 @@ class DQNAgent:
 
         self.optimizer.step()
 
-        # register loss
-        self.loss_history.append(loss.item())
-
         self.update_counter += 1
 
         # update target network if applicable
@@ -218,14 +207,11 @@ class DQNAgent:
 
     def update_target_network(self):
         self.target_network.load_state_dict(self.q_network.state_dict())
-        if not self.learning_enabled:
-            print(f"{GREEN}Target network updated{RESET}")
 
     def update_epsilon(self):
         if self.learning_enabled:
             self.epsilon = max(
                 self.epsilon_end, self.epsilon * self.epsilon_decay)
-            self.epsilon_history.append(self.epsilon)
 
     def save(self, path: str):
         directory = os.path.dirname(path)
@@ -239,7 +225,7 @@ class DQNAgent:
             'epsilon': self.epsilon,
             'model_config': self.model_config,
         }, path)
-        print(f'{GREEN}Model saved to "{path}{RESET}" 📁')
+        print(f'{GREEN}Model saved to "{path}"{RESET} 📁')
 
     def load(self, path: str, resume: bool = False):
         """
@@ -264,4 +250,4 @@ class DQNAgent:
         if resume:
             self.optimizer.load_state_dict(checkpoint['optimizer'])
             self.epsilon = checkpoint['epsilon']
-        print(f'{GREEN}Model loaded from "{path}{RESET}"')
+        print(f'{GREEN}Model loaded from "{path}"{RESET}')

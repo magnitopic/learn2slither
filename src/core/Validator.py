@@ -13,8 +13,7 @@ WEIGHT_INITS = ("xavier_uniform", "kaiming_uniform")
 
 # Screen limits, in pixels (see the drawing positions in Screen)
 MIN_SCREEN_PX = 200
-MIN_SCREEN_PX_NAME = 365
-MIN_SCREEN_PX_LOBBY = 500
+MIN_SCREEN_PX_END = 500  # lobby and end screen
 MIN_SCREEN_PX_STATS = 720
 MIN_CELL_PX = 10
 
@@ -125,10 +124,14 @@ class Validator:
                        int, minimum=1)
         if "show_vision" in snake:
             self.check("game.snake.show_vision", snake["show_vision"], bool)
+        if "goal_length" in snake:
+            self.check("game.snake.goal_length", snake["goal_length"], int,
+                       minimum=1)
 
         board = game["board"]
         self.check("game.board.size", board.get("size"), int, minimum=4)
-        self.check("game.board.step_by_step", board.get("step_by_step"), bool)
+        if "step_by_step" in board:
+            self.check("game.board.step_by_step", board["step_by_step"], bool)
         self.check("game.board.num_green_apples",
                    board.get("num_green_apples"), int, minimum=1)
         self.check("game.board.num_red_apples",
@@ -263,7 +266,7 @@ class Validator:
     def screen_conflicts(self, args, game):
         # Without a window the screen settings are not used
         if args["visual"] == "off":
-            if game["board"]["step_by_step"]:
+            if game["board"].get("step_by_step", False):
                 self.add_error("game.board.step_by_step needs args.visual "
                                "to be 'on'.")
             return
@@ -271,11 +274,10 @@ class Validator:
         screen = game["screen"]
         size_px = screen["size_px"]
 
-        needed, reason = MIN_SCREEN_PX_NAME, "to show the title"
+        # The end screen is always shown with the display on
+        needed, reason = MIN_SCREEN_PX_END, "to show the end screen"
         if screen["show_stats"]:
             needed, reason = MIN_SCREEN_PX_STATS, "with show_stats on"
-        elif args["showlobby"]:
-            needed, reason = MIN_SCREEN_PX_LOBBY, "to show the lobby"
         if size_px < needed:
             self.add_error(f"game.screen.size_px must be at least {needed} "
                            f"{reason}, got {size_px}.")

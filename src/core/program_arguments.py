@@ -104,6 +104,9 @@ def getAllConfigs():
     # get yml file arguments
     with open(configs["args"]["config"], 'r') as file:
         loaded_data = yaml.safe_load(file)
+    if not isinstance(loaded_data, dict):
+        raise ValueError(f"Config file '{configs['args']['config']}' "
+                         "must contain the YAML sections 'game' and 'ai'.")
 
     # merge configs onto one dictionary
     configs = configs | loaded_data
@@ -113,10 +116,10 @@ def getAllConfigs():
 
 def loadProgramConfig():
     # Get arguments
-    program_configs = getAllConfigs()
-    validator = Validator()
-
     try:
+        program_configs = getAllConfigs()
+        validator = Validator()
+
         validator.validate_configs(program_configs)
 
         board: Board = Board(
