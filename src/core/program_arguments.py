@@ -1,4 +1,4 @@
-from aux.colours import RED, RESET
+from aux.colours import RED, GREEN, YELLOW, PURPLE, CYAN, RESET
 from ui.Screen import Screen
 from core.Board import Board
 from training.Trainer import Trainer
@@ -7,6 +7,31 @@ import yaml
 import os
 import sys
 from core.Validator import Validator
+
+
+def print_help():
+    """ Prints the arguments the program accepts """
+    def arg(name, value, text):
+        print(f"  {CYAN}{name:<12}{YELLOW}{value:<10}{RESET}{text}")
+
+    print(f"{PURPLE}Usage:{RESET} python src/main.py "
+          f"{CYAN}[arguments]{RESET}\n")
+    print(f"{PURPLE}Arguments:{RESET}")
+    arg("-sessions", "<int>", "Number of games to play "
+        "(default: the value in the config)")
+    arg("-save", "<path>", "Save the trained model to this file")
+    arg("-load", "<path>", "Load a model from this file")
+    arg("-dontlearn", "", "Only play with the loaded model, no training "
+        "(needs -load)")
+    arg("-visual", "<on|off>", "Show the game window (default: on)")
+    arg("-stepbystep", "", "Wait for 'd' before each move (needs -visual on)")
+    arg("-config", "<path>", "Config file to use (default: snake.yml)")
+    arg("-h, --help", "", "Show this help and exit")
+    print(f"\n{PURPLE}Examples:{RESET}")
+    print(f"  {GREEN}python src/main.py -sessions 100 -save models/m.pth "
+          f"-visual off{RESET}")
+    print(f"  {GREEN}python src/main.py -load models/best.pth -dontlearn "
+          f"-visual on{RESET}")
 
 
 def handleArgs():
@@ -47,6 +72,10 @@ def handleArgs():
         sys.exit(2)
 
     argv = sys.argv[1:]
+    if "-h" in argv or "--help" in argv:
+        print_help()
+        sys.exit(0)
+
     i = 0
     while i < len(argv):
         name = argv[i].lstrip("-").replace("-", "")
