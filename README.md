@@ -36,6 +36,8 @@ source .venv/bin/activate
 
 ## Usage
 
+You can configure the functionality of the program via command line arguments or by editing the `snake.yml` configuration file.
+
 ```bash
 python src/main.py <options>
 ```
