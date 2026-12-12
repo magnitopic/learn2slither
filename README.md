@@ -8,6 +8,8 @@ The program let's you run in in three different modes:
 - AI training. The snake will learn how to play the game by itself.
 - AI inference. The snake will play the game by itself using a pre-trained model.
 
+<img width="1012" height="1040" alt="Screenshot 2026-12-12 at 13 34 11" src="https://github.com/user-attachments/assets/3bdd72d4-eedc-46e5-8c95-def96b68bff8" />
+
 ## Keybindings
 
 You can use the following keys in the graphical interface to control the snake or the game:
