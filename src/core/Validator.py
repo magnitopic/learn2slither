@@ -48,10 +48,10 @@ class Validator:
         # bool is a subclass of int in Python: true must not pass as a number
         if isinstance(value, bool) and bool not in types:
             self.errors.append(
-                f"{path} must be {self._names(types)}, got a boolean.")
+                f"{path} must be {self.names(types)}, got a boolean.")
             return
         if not isinstance(value, types):
-            self.errors.append(f"{path} must be {self._names(types)}, "
+            self.errors.append(f"{path} must be {self.names(types)}, "
                                f"got {type(value).__name__} ({value!r}).")
             return
 
@@ -82,10 +82,10 @@ class Validator:
         self.errors.append(
             f'{path} must be [r, g, b] (0-255) or "#RRGGBB", got {value!r}.')
 
-    def _names(self, types):
+    def names(self, types):
         return " or ".join(t.__name__ for t in types)
 
-    """ -- One method per section: types and ranges of each key -- """
+    # -- One method per section: types and ranges of each key --
 
     def validate_args(self, args):
         self.check("args.sessions", args.get("sessions"), int,
@@ -218,7 +218,7 @@ class Validator:
             check("closer_to_apple", minimum=0)
             check("farther_from_apple", maximum=0)
 
-    """ -- Values that are valid alone but conflict with each other -- """
+    # -- Values that are valid alone but conflict with each other --
 
     def validate_conflicts(self, configs):
         """ Only called when every single value is valid """
@@ -292,7 +292,7 @@ class Validator:
         self.colour_conflicts(screen["colour"])
 
     def colour_conflicts(self, colour):
-        rgb = {name: self._rgb(value) for name, value in colour.items()
+        rgb = {name: self.rgb(value) for name, value in colour.items()
                if name in ("snake", "apple_green", "apple_red",
                            "button", "bg")}
         white, black = (255, 255, 255), (0, 0, 0)
@@ -345,7 +345,7 @@ class Validator:
                                "green_apple, or approaching pays more than "
                                "eating.")
 
-    """ -- Entry point -- """
+    # -- Entry point --
 
     def validate_configs(self, configs):
         """ Raises one ValueError listing every problem found """
@@ -355,23 +355,23 @@ class Validator:
                 node = node.get(name) if isinstance(node, dict) else None
             if not isinstance(node, dict):
                 self.add_error(f"Missing section '{path}' in config file.")
-        self._raise_errors()
+        self.raise_errors()
 
         self.validate_args(configs["args"])
         self.validate_game(configs["game"])
         self.validate_ai(configs["ai"])
         # Comparing values only makes sense once they all have the right type
-        self._raise_errors()
+        self.raise_errors()
 
         self.validate_conflicts(configs)
-        self._raise_errors()
+        self.raise_errors()
 
-    def _raise_errors(self):
+    def raise_errors(self):
         if self.errors:
             print("\n  - ".join(["Invalid config:"] + self.errors))
             sys.exit(10)
 
-    def _rgb(self, colour):
+    def rgb(self, colour):
         if isinstance(colour, str):
             return tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
         return tuple(colour)
